@@ -1,4 +1,4 @@
-/* PONO Family Birthday Hub · v1.1.32
+/* PONO Family Birthday Hub · v1.1.33
  * Small, privacy-preserving release checker. No Firebase, Cloudflare, or personal
  * data is read or transmitted. Only same-origin version.json and index.html are fetched.
  * Avoid reloading during a Lucky Wheel spin, Ask Pono chat, or unfinished edits.
