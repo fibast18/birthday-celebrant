@@ -1896,6 +1896,7 @@ const TREE_HOUSEHOLD_LAYOUT=[
  // May Sheryl Mejia. They have no children. Do not infer a child from a
  // birthday-list group label (the previous layout accidentally did this).
  {key:'resty-maysheryl',title:'Resty & May Sheryl',pair:['Resty Pono','May Sheryl Mejia'],children:[],noChildrenYet:true},
+ {key:'monilly-victor',title:'Monilly & Victor',pair:['Monilly Reiner','Victor Espina'],children:['Christopher Mastin'],subfamilies:[{primary:'Christopher Mastin',partner:'Angus Mastin',children:[]}],searchAliases:['Christian']},
  // Corrected by the family (v1.1.33): Nicholas, Jake and Chase belong to
  // Monilly & James. Christopher (Christian) and Angus belong to Monilly & Victor.
  {key:'monilly-james',title:'Monilly & James',pair:['Monilly Reiner','James Reiner'],children:['Nicholas Reiner','Jake Reiner','Chase Reiner']},
@@ -1904,8 +1905,7 @@ const TREE_HOUSEHOLD_LAYOUT=[
  // against the live birthday documents so no extra placeholder cards appear.
  {key:'bernardo-maricar',title:'Bernardo & Maricar',pair:['Bernardo Pono','Maricar Pono'],children:['Irish Ann Pono','Jhon Kyle Pono'],subfamilies:[{primary:'Irish Ann Pono',partner:'Clint Silvano',children:['Thyme Silvano']}]},
  {key:'bernardo-analyn',title:'Bernardo & Analyn',pair:['Bernardo Pono','Analyn Pono'],children:['John Peter Pono','Jovelyn Pono']},
- {key:'rico-maryann',title:'Rico & Mary Ann',pair:['Rico Pono','Mary Ann Pono'],children:['Rianne Pono','Adrian Pono']},
- {key:'monilly-victor',title:'Monilly & Victor',pair:['Monilly Reiner','Victor Espina'],children:['Christopher Mastin'],subfamilies:[{primary:'Christopher Mastin',partner:'Angus Mastin',children:[]}],searchAliases:['Christian']}
+ {key:'rico-maryann',title:'Rico & Mary Ann',pair:['Rico Pono','Mary Ann Pono'],children:['Rianne Pono','Adrian Pono']}
 ];
 let treeFeaturedIds=new Set();
 function treeNormalizeName(value){return String(value||'').toLowerCase().replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim()}
