@@ -306,7 +306,10 @@ main{padding:28px 0 70px}.hero{border:1px solid #46577b;background:linear-gradie
 .tree-scroll{overflow:auto;border:1px solid #446478;border-radius:18px;background:radial-gradient(circle at 50% 30%,#244f533b,transparent 55%),#111f34;max-height:660px;padding:28px 20px;scrollbar-color:#647b8f #17253a}
 .tree-canvas{position:relative;width:max-content;min-width:100%;min-height:160px}
 .tree-canvas svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible;z-index:0}
-.tree-level{display:flex;align-items:stretch;justify-content:center;gap:25px;min-height:136px;margin:0 auto 52px;position:relative;z-index:1}
+.tree-level{display:flex;align-items:stretch;justify-content:center;gap:34px;min-height:136px;margin:0 auto 100px;position:relative;z-index:1}
+.tree-line-legend{display:flex;flex-wrap:wrap;gap:8px 20px;margin:0 0 12px;color:#c7ebea;font-size:.85rem}
+.tree-line-legend span::before{content:'';display:inline-block;width:24px;margin-right:8px;vertical-align:middle;border-top:3px solid #73e7bb}
+.tree-line-legend .tree-partner-key::before{border-top:3px dashed #ffc7db}
 .tree-level:last-child{margin-bottom:0}
 .tree-level-tag{font-size:.7rem;font-weight:800;letter-spacing:.09em;color:#a0c2c7;text-transform:uppercase;position:absolute;left:0;top:-20px}
 .tree-node{width:180px;min-height:125px;border:1px solid #56807b;border-radius:17px;background:linear-gradient(150deg,#233e50,#1c314b);padding:14px 11px;display:flex;flex-direction:column;gap:7px;align-items:center;text-align:center;color:#f3fcff;box-shadow:0 9px 19px #02091240;flex:0 0 auto;cursor:pointer;position:relative;z-index:1}
@@ -818,6 +821,7 @@ button.tree-family-member:focus-visible{outline:3px solid #ffe4a0;outline-offset
   <details id="treeConnected" class="tree-connected tree-advanced" hidden>
    <summary>🔗 View saved, administrator-confirmed connection diagram <span id="treeLinkCount">0 connections</span></summary>
    <p class="tree-advanced-help">These lines are relationships saved in Firebase. The main family layout above is your chosen arrangement, and it does not automatically save relationships.</p>
+   <div class="tree-line-legend"><span>Solid colors: parent to child</span><span class="tree-partner-key">Dashed pink: partners</span></div>
    <div class="tree-scroll" id="treeScroll" tabindex="0" role="region" aria-label="Scrollable confirmed family relationships">
     <div class="tree-canvas" id="treeCanvas"><svg id="treeLines" aria-hidden="true"></svg><div id="treeLevels"></div></div>
    </div>
@@ -2052,27 +2056,58 @@ function treeRender(){
  const levels=new Map();for(const id of linked){const level=generations.get(id)||0;if(!levels.has(level))levels.set(level,[]);levels.get(level).push(treeMember(id))}
  const rows=[...levels.entries()].sort((a,b)=>a[0]-b[0]);const maxLen=Math.max(1,...rows.map(r=>r[1].length));
  const canvas=$('treeCanvas');canvas.style.minWidth=`${Math.max(550,maxLen*206+40)}px`;
- $('treeLevels').innerHTML=rows.map(([gen,list])=>`<div class="tree-level" data-tree-level="${gen}"><span class="tree-level-tag">${gen===0?'Starting generation':`Generation ${gen+1}`}</span>${list.sort((a,b)=>(a.group||'').localeCompare(b.group||'')||a.name.localeCompare(b.name)).map(m=>`<button class="tree-node ${treeIsMatch(m)?'':'is-muted'}" data-tree-person="${escapeHtml(m.id)}" type="button"><span class="tree-node-avatar">${escapeHtml(treeInitials(m.name))}</span><strong>${escapeHtml(m.name)}</strong><span class="tree-node-group">${escapeHtml(m.group||'Family')}</span><span class="tree-node-date">🎂 ${escapeHtml(treeDisplayDate(m))}</span></button>`).join('')}</div>`).join('');
+ $('treeLevels').innerHTML=rows.map(([gen,list])=>`<div class="tree-level" data-tree-level="${gen}"><span class="tree-level-tag">${gen===0?'Starting generation':`Generation ${gen+1}`}</span>${treeOrderPartners(list,known).map(m=>`<button class="tree-node ${treeIsMatch(m)?'':'is-muted'}" data-tree-person="${escapeHtml(m.id)}" type="button"><span class="tree-node-avatar">${escapeHtml(treeInitials(m.name))}</span><strong>${escapeHtml(m.name)}</strong><span class="tree-node-group">${escapeHtml(m.group||'Family')}</span><span class="tree-node-date">🎂 ${escapeHtml(treeDisplayDate(m))}</span></button>`).join('')}</div>`).join('');
  requestAnimationFrame(treePaintLines);
+}
+function treeOrderPartners(members, relations){
+ const sorted=[...members].sort((a,b)=>(a.group||'').localeCompare(b.group||'')||a.name.localeCompare(b.name));
+ const byId=new Map(sorted.map(member=>[member.id,member]));
+ const partners=new Map(sorted.map(member=>[member.id,[]]));
+ for(const {kind,from,to} of relations){
+  if(kind!=='partner'||!byId.has(from)||!byId.has(to))continue;
+  partners.get(from).push(to);
+  partners.get(to).push(from);
+ }
+ const ordered=[], seen=new Set();
+ function add(id){
+  if(seen.has(id))return;
+  seen.add(id);
+  ordered.push(byId.get(id));
+  for(const partner of partners.get(id))add(partner);
+ }
+ for(const member of sorted)add(member.id);
+ return ordered;
 }
 function treePaintLines(){
  if($('treePanel').hidden||$('treeConnected').hidden||!$('treeConnected').open)return;
  const cv=$('treeCanvas'),svg=$('treeLines');if(!cv||!svg)return;
  const box=cv.getBoundingClientRect();svg.setAttribute('viewBox',`0 0 ${Math.max(1,cv.scrollWidth)} ${Math.max(1,cv.scrollHeight)}`);
+ const nodes=new Map([...cv.querySelectorAll('[data-tree-person]')].map(node=>[node.dataset.treePerson,node]));
+ const parentColors=['#73e7bb','#8dcaff','#ffd994','#cbb5ff'];
+ const colors=new Map();
  let paths='';
  for(const rel of treeRelations){if(!treeValidRelation(rel))continue;
-   const a=[...cv.querySelectorAll('[data-tree-person]')].find(n=>n.dataset.treePerson===rel.from);
-   const b=[...cv.querySelectorAll('[data-tree-person]')].find(n=>n.dataset.treePerson===rel.to);
+   const a=nodes.get(rel.from),b=nodes.get(rel.to);
    if(!a||!b)continue;
    const r1=a.getBoundingClientRect(),r2=b.getBoundingClientRect();
    const ax=r1.left-box.left+r1.width/2,bx=r2.left-box.left+r2.width/2;
    const y1=r1.bottom-box.top,y2=r2.top-box.top;
    let d,color;
    if(rel.kind==='parent'){
-    const mid=(y1+y2)/2;d=`M ${ax} ${y1} C ${ax} ${mid}, ${bx} ${mid}, ${bx} ${y2}`;color='#73e7bb';
+    if(!colors.has(rel.from))colors.set(rel.from,colors.size);
+    const lane=colors.get(rel.from);
+    const mid=y1+(y2-y1)*(.3+.13*(lane%4));
+    d=`M ${ax} ${y1} C ${ax} ${mid}, ${bx} ${mid}, ${bx} ${y2}`;
+    color=parentColors[lane%parentColors.length];
    }else{
-    const ay=r1.top-box.top+r1.height/2,by=r2.top-box.top+r2.height/2;
-    d=`M ${ax} ${ay} Q ${(ax+bx)/2} ${Math.min(ay,by)-26} ${bx} ${by}`;color='#ffc7db';
+    const [left,right]=ax<bx?[r1,r2]:[r2,r1];
+    const adjacent=a.nextElementSibling===b||b.nextElementSibling===a;
+    const leftY=left.top-box.top+left.height/2,rightY=right.top-box.top+right.height/2;
+    const top=Math.min(r1.top,r2.top)-box.top-13;
+    d=adjacent
+     ?`M ${left.right-box.left} ${leftY} L ${right.left-box.left} ${rightY}`
+     :`M ${ax} ${r1.top-box.top} V ${top} H ${bx} V ${r2.top-box.top}`;
+    color='#ffc7db';
    }
    paths+=`<path d="${d}" fill="none" stroke="${color}" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="${rel.kind==='partner'?'6 6':'none'}" opacity=".82"/>`;
  }
