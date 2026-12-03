@@ -554,6 +554,11 @@ button.tree-family-member:focus-visible{outline:3px solid #ffe4a0;outline-offset
 .wheel-bag-prize span{color:#f7e8d0;font-size:.8rem}
 @media(max-width:640px){.wheel-hero{flex-direction:column;align-items:stretch}.wheel-bag-teaser{max-width:100%;flex-direction:row;text-align:left;align-self:stretch;border-top:1px solid #6b6790;padding-top:8px}.wheel-bag-teaser img{height:90px;width:87px;flex-shrink:0}}
 
+[data-gift-claim-area]{padding:0 14px 12px}
+[data-gift-claim-area][hidden]{display:none}
+.christmas-gift [data-gift-claim-area] button{min-height:44px;padding:8px 14px}
+.gift-admin-claim{padding:12px 0;border-top:1px solid #a47b50;overflow-wrap:anywhere}
+.gift-admin-claim p{margin:6px 0}
 /* v1.2.0 — private Christmas Gift unlock. Eligibility and values never live in public HTML. */
 .christmas-gift{margin-top:10px;border:1px solid #a47b50;border-radius:15px;background:linear-gradient(135deg,#432738,#263b42);overflow:hidden;color:#fff}
 .christmas-gift button{width:100%;min-height:72px;padding:12px 14px;border:0;background:transparent;color:inherit;text-align:left;display:flex;align-items:center;gap:12px;cursor:pointer}
@@ -695,7 +700,7 @@ button.tree-family-member:focus-visible{outline:3px solid #ffe4a0;outline-offset
 <div class="notice public-privacy" id="publicNotice"><strong>🌐 Public viewing is on.</strong> Anyone with the app URL can view the birthday list without an account. The Firebase birthday records include names, family groups, full dates of birth and ages (including children). Only the administrator may modify records. Please share the link with this in mind.</div>
   <div id="alertBox" class="notice hidden"></div>
 <div class="section-heading"><div><h2>Birthday calendar</h2><p>No login required to view · Dates and countdowns use Philippine time (Asia/Manila).</p></div></div>
-<div class="toolbar"><div class="search-field"><input id="search" type="search" aria-label="Search family members" placeholder="🔎 Search a name..."><button type="button" id="clearSearch" class="search-clear" aria-label="Clear search" title="Clear search" hidden>×</button></div><select id="groupFilter" aria-label="Filter by family"><option value="">All families</option></select><select id="rangeFilter" aria-label="Filter by upcoming date"><option value="all">All birthdays</option><option value="7">Next 7 days</option><option value="30">Next 30 days</option><option value="90">Next 90 days</option><option value="missing">Missing birthdates</option></select><button class="btn primary admin-only" id="addButton">+ Add member</button><button class="btn admin-only" id="importButton">Import</button><button class="btn admin-only" id="accessButton">👥 Family access</button><button class="btn admin-only" id="exportButton">Backup JSON</button><button class="btn" id="calendarButton">📅 Calendar alerts</button></div>
+<div class="toolbar"><div class="search-field"><input id="search" type="search" aria-label="Search family members" placeholder="🔎 Search a name..."><button type="button" id="clearSearch" class="search-clear" aria-label="Clear search" title="Clear search" hidden>×</button></div><select id="groupFilter" aria-label="Filter by family"><option value="">All families</option></select><select id="rangeFilter" aria-label="Filter by upcoming date"><option value="all">All birthdays</option><option value="7">Next 7 days</option><option value="30">Next 30 days</option><option value="90">Next 90 days</option><option value="missing">Missing birthdates</option></select><button class="btn primary admin-only" id="addButton">+ Add member</button><button class="btn admin-only" id="importButton">Import</button><button class="btn admin-only" id="accessButton">👥 Family access</button><button class="btn admin-only hidden" id="giftAdminButton">🎁 GCash claims</button><button class="btn admin-only" id="exportButton">Backup JSON</button><button class="btn" id="calendarButton">📅 Calendar alerts</button></div>
 <div id="loading" class="empty">Loading synchronized birthdays...</div><div id="cardGrid" class="cards"></div><div id="emptyState" class="empty hidden"><strong>No matching birthdays</strong>Try another search or select a different date range.</div>
 <div class="notice" id="reminderNotice">🔔 <strong>Reminder tip:</strong> Download “Calendar alerts” and import the <code>.ics</code> file into Apple Calendar, Google Calendar, or Outlook on each device. It creates yearly events with alerts 7 days before and on the birthday, subject to the calendar app's import settings. <strong>Firebase sync alone cannot send background phone alerts when this page is closed.</strong> Re-import after changing birthdays and check for duplicate calendar events.</div>
 </div><!-- /birthdayPanel -->
@@ -883,6 +888,19 @@ button.tree-family-member:focus-visible{outline:3px solid #ffe4a0;outline-offset
 <dialog id="fundEditDialog" class="fund-edit-dialog" aria-labelledby="fundEditTitle"><h2 id="fundEditTitle">Record a birthday contribution</h2><div class="fund-edit-detail" id="fundEditDetail"></div><form id="fundEditForm"><div class="field"><label for="fundEditAmount">Amount given (₱)</label><input id="fundEditAmount" type="number" inputmode="decimal" min="0" max="1000000" step="0.01" placeholder="e.g. 100.00" required><span class="small">Enter 0 to clear this contribution. Maximum ₱1,000,000 per entry.</span></div><div class="dialog-actions"><button type="button" class="btn" id="cancelFundEdit">Cancel</button><button type="submit" id="saveFundAmount" class="btn primary">Save amount</button></div></form></dialog>
 <dialog id="giftUnlockDialog" class="gift-dialog" aria-labelledby="giftUnlockTitle"><h2 id="giftUnlockTitle">🎄 Open Christmas Gift</h2><p>This gift card belongs to <span id="giftUnlockName" class="gift-name"></span>. Enter the private 5-digit code sent directly to the recipient.</p><form id="giftUnlockForm"><div class="field"><label for="giftCode">Private gift code</label><input id="giftCode" class="gift-code" type="password" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{5}" minlength="5" maxlength="5" required></div><p id="giftUnlockError" class="gift-error" role="alert"></p><div class="dialog-actions"><button type="button" class="btn" id="cancelGiftUnlock">Cancel</button><button type="submit" class="btn primary" id="openGiftButton">Open gift</button></div></form></dialog>
 <dialog id="giftSurpriseDialog" class="gift-dialog gift-surprise" aria-labelledby="giftSurpriseTitle"><span class="gift-surprise-icon" aria-hidden="true">🎁</span><h2 id="giftSurpriseTitle">Merry Christmas!</h2><div id="giftSurpriseValue" class="gift-surprise-value"></div><p id="giftSurpriseMessage"></p><p class="gift-manual">This reveals a family gift only. Payment is arranged manually with Monilly.</p><div class="dialog-actions"><button type="button" class="btn primary" id="closeGiftSurprise">Thank you! 🎄</button></div></dialog>
+<dialog id="giftClaimDialog" class="gift-dialog" aria-labelledby="giftClaimTitle">
+ <h2 id="giftClaimTitle">Claim via GCash</h2><p>Send your GCash details privately to the family administrator, who will send the gift manually. Never enter your GCash MPIN or OTP.</p>
+ <form id="giftClaimForm">
+  <div class="field"><label for="giftClaimName">Name on GCash</label><input id="giftClaimName" type="text" minlength="2" maxlength="100" required autocomplete="off"></div>
+  <div class="field"><label for="giftClaimMobile">GCash mobile number</label><input id="giftClaimMobile" type="tel" inputmode="tel" maxlength="20" placeholder="09XXXXXXXXX" required autocomplete="off"></div>
+  <p id="giftClaimError" class="gift-error" role="alert"></p>
+  <div class="dialog-actions"><button type="button" class="btn" id="cancelGiftClaim">Cancel</button><button type="submit" class="btn primary" id="submitGiftClaim">Send claim request</button></div>
+ </form>
+</dialog>
+<dialog id="giftAdminDialog" class="gift-dialog" aria-labelledby="giftAdminTitle">
+ <h2 id="giftAdminTitle">Christmas Gift payouts</h2><p id="giftAdminStatus" role="status"></p><div id="giftAdminList"></div>
+ <div class="dialog-actions"><button type="button" class="btn" id="refreshGiftAdmin">Refresh</button><button type="button" class="btn primary" id="closeGiftAdmin">Close</button></div>
+</dialog>
 <dialog id="treePersonDialog" class="tree-dialog" aria-labelledby="treePersonTitle">
  <div class="tree-dialog-top"><h2 id="treePersonTitle">Family member</h2><button class="fund-close" id="treeClosePerson" type="button" aria-label="Close member details">×</button></div>
  <div id="treePersonDetails" class="tree-person-details"></div>
@@ -1495,11 +1513,79 @@ const GIFT_API_BASE='https://pono-family-wheel-2026.rjpono.workers.dev';
 const GIFT_SESSION_STORE='pono-christmas-gift-sessions-2026-v1';
 const GIFT_DEVICE_STORE='pono-christmas-gift-device-v1';
 let giftUnlockMemberId='';
+let giftClaimMemberId='';
+let giftClaimsEpoch=0;
+const giftLookupCard=id=>document.querySelector(`[data-gift-card="${CSS.escape(id)}"]`);
+const giftClaimText=state=>state==='sent'?'Sent via GCash':state==='sending'?'Payment being reviewed':'Request received';
+function renderGiftClaim(memberId,data){
+ const card=giftLookupCard(memberId);
+ if(!card||!christmasGiftActive())return;
+ const area=card.querySelector('[data-gift-claim-area]');
+ area.replaceChildren();
+ area.hidden=!(data.claimAvailable&&data.amountCents>0);
+ if(area.hidden)return;
+ if(data.claimState){const status=document.createElement('span');status.textContent=giftClaimText(data.claimState);area.append(status);return}
+ const button=document.createElement('button');button.type='button';button.className='btn primary';button.dataset.giftClaim=memberId;button.textContent='Claim via GCash';area.append(button);
+}
+function giftHeaders(token,extra={}){return {'X-Gift-Session':token,'X-Gift-Device':giftDeviceId(),...extra}}
+function clearGiftClaimForm(){$('giftClaimForm').reset();$('giftClaimError').textContent='';giftClaimMemberId=''}
+function clearGiftAdmin(){
+ ++giftClaimsEpoch;
+ $('giftAdminDialog').close();$('giftAdminList').replaceChildren();$('giftAdminStatus').textContent='';
+}
+async function giftAdminFetch(user,body){
+ const token=await user.getIdToken();
+ if(!isAdmin||user!==signedInUser)throw Error('Administrator sign-in required.');
+ const response=await fetch(GIFT_API_BASE+'/api/christmas-gift/admin/claims',{cache:'no-store',method:body?'POST':'GET',
+  headers:{Authorization:'Bearer '+token,...(body?{'Content-Type':'application/json'}:{})},...(body?{body:JSON.stringify(body)}:{})});
+ const data=await response.json().catch(()=>({}));
+ if(!response.ok)throw Error(data.error||'Private payout list unavailable.');
+ return data;
+}
+async function loadGiftClaims(){
+ const user=signedInUser,epoch=++giftClaimsEpoch;
+ if(!isAdmin||!user||!$('giftAdminDialog').open)return;
+ const current=()=>isAdmin&&signedInUser===user&&epoch===giftClaimsEpoch&&$('giftAdminDialog').open;
+ const list=$('giftAdminList'),status=$('giftAdminStatus');
+ list.replaceChildren();status.textContent='Loading private payout requests…';
+ try{
+  const data=await giftAdminFetch(user);
+  if(!current())return;
+  const claims=Array.isArray(data.claims)?data.claims:[];
+  status.textContent=claims.length?'Use GCash to send each gift manually. Record the reference only after GCash confirms it.':'No GCash claim requests yet.';
+  for(const claim of claims){
+   const item=document.createElement('article');item.className='gift-admin-claim';
+   const add=(tag,copy)=>{const el=document.createElement(tag);el.textContent=copy;item.append(el);return el};
+   add('strong',`${members.find(m=>m.id===claim.member_id)?.name||'Gift recipient'} · ${money(claim.amount_cents)}`);
+   add('p',claim.sent_at?`Sent · Ref: ${claim.transfer_ref}`:`${claim.holder_name} · ${claim.mobile}`);
+   if(!claim.sent_at){
+    const action=document.createElement('button');action.type='button';action.className='btn primary';
+    action.textContent=claim.sending_at?'Record confirmed transfer':'Start payout';
+    if(claim.sending_at)add('p','Payout started. Check GCash history before sending or recording it.');
+    action.onclick=async()=>{
+     let body={memberId:claim.member_id,action:'start'};
+     if(claim.sending_at){
+      const reference=prompt('Enter the reference from your confirmed GCash transfer. If you have not confirmed it, cancel.');
+      if(!reference?.trim())return;
+      body={...body,action:'sent',reference};
+     }else if(!confirm('Start this payout? Check the recipient name and number in GCash before sending.'))return;
+     action.disabled=true;
+     try{await giftAdminFetch(user,body);if(current())await loadGiftClaims()}
+     catch(err){if(current())status.textContent=err.message}
+     finally{if(current())action.disabled=false}
+    };
+    item.append(action);
+   }
+   list.append(item);
+  }
+ }catch(err){if(current())status.textContent=err.message}
+}
+
 const giftCutoff=Date.parse('2026-12-26T00:00:00+08:00');
 function expireGiftUI(){
  if(Date.now()<giftCutoff)return;
  document.querySelectorAll('[data-gift-card]').forEach(card=>card.remove());
- for(const id of ['giftUnlockDialog','giftSurpriseDialog'])if($(id).open)$(id).close();
+ for(const id of ['giftUnlockDialog','giftSurpriseDialog','giftClaimDialog'])if($(id).open)$(id).close();
  for(const id of ['giftSurpriseValue','giftSurpriseMessage'])$(id).textContent='';
  $('giftCode').value='';
  try{localStorage.removeItem(GIFT_SESSION_STORE);localStorage.removeItem(GIFT_DEVICE_STORE)}catch{}
@@ -1516,11 +1602,30 @@ function clearGiftSession(memberId){const value=giftSessions();delete value[memb
 function christmasGiftCard(member){
  if(!christmasGiftActive())return '';
  const pending=Boolean(giftSessions()[member.id]);
- return `<div class="christmas-gift${pending?' revealed':''}" data-gift-card="${escapeHtml(member.id)}"><button type="button" data-gift-open="${escapeHtml(member.id)}" aria-label="Open Christmas Gift for ${escapeHtml(member.name)}"><span class="christmas-gift-icon" aria-hidden="true">🎄</span><span class="christmas-gift-copy"><strong>Christmas Gift · 2026</strong><span>${pending?'Checking your private gift…':'A private family surprise, available through December 25.'}</span></span><span class="christmas-gift-state">${pending?'Checking…':'Locked 🔒'}</span></button></div>`;
+ return `<div class="christmas-gift${pending?' revealed':''}" data-gift-card="${escapeHtml(member.id)}"><button type="button" data-gift-open="${escapeHtml(member.id)}" aria-label="Open Christmas Gift for ${escapeHtml(member.name)}"><span class="christmas-gift-icon" aria-hidden="true">🎄</span><span class="christmas-gift-copy"><strong>Christmas Gift · 2026</strong><span>${pending?'Checking your private gift…':'A private family surprise, available through December 25.'}</span></span><span class="christmas-gift-state">${pending?'Checking…':'Locked 🔒'}</span></button><div data-gift-claim-area hidden></div></div>`;
 }
 function revealGiftCard(memberId,amountCents){if(Date.now()>=giftCutoff)return;const card=document.querySelector(`[data-gift-card="${CSS.escape(memberId)}"]`);if(!card)return;card.classList.add('revealed');const copy=card.querySelector('.christmas-gift-copy span'),state=card.querySelector('.christmas-gift-state');copy.textContent=amountCents===null?'Warm Christmas wishes from Monilly.':'Unlocked on this browser. Payment is arranged manually.';state.classList.add('christmas-gift-value');state.textContent=amountCents===null?'Merry Christmas':money(amountCents)}
 async function giftStatus(memberId,token){
- try{const url=new URL(GIFT_API_BASE+'/api/christmas-gift/status');url.searchParams.set('memberId',memberId);const response=await fetch(url,{headers:{'X-Gift-Session':token,'X-Gift-Device':giftDeviceId()},cache:'no-store'});if(!response.ok){clearGiftSession(memberId);return}const data=await response.json();if(data?.unlocked)revealGiftCard(memberId,Number.isInteger(data.amountCents)?data.amountCents:null)}catch{const card=document.querySelector(`[data-gift-card="${CSS.escape(memberId)}"]`);if(card){card.classList.remove('revealed');card.querySelector('.christmas-gift-copy span').textContent='Connect to verify your previously opened gift.';card.querySelector('.christmas-gift-state').textContent='Offline'}}
+ if(!christmasGiftActive())return;
+ try{
+  const url=new URL(GIFT_API_BASE+'/api/christmas-gift/status');url.searchParams.set('memberId',memberId);
+  const response=await fetch(url,{headers:giftHeaders(token),cache:'no-store'});
+  if(response.status===401||response.status===410){
+   clearGiftSession(memberId);
+   const card=giftLookupCard(memberId),member=members.find(m=>m.id===memberId);
+   if(card&&member)card.outerHTML=christmasGiftCard(member);
+   return;
+  }
+  if(!response.ok)throw Error('Gift service unavailable.');
+  const data=await response.json();
+  if(data?.unlocked){
+   revealGiftCard(memberId,Number.isInteger(data.amountCents)?data.amountCents:null);
+   renderGiftClaim(memberId,data);
+  }
+ }catch{
+  const card=giftLookupCard(memberId);
+  if(card){card.classList.remove('revealed');card.querySelector('[data-gift-claim-area]').hidden=true;card.querySelector('.christmas-gift-copy span').textContent='Connect to verify your previously opened gift.';card.querySelector('.christmas-gift-state').textContent='Offline'}
+ }
 }
 function hydrateGiftCards(){if(!christmasGiftActive())return;const sessions=giftSessions();for(const memberId of Object.keys(sessions)){if(members.some(m=>m.id===memberId))giftStatus(memberId,sessions[memberId])}}
 function showGiftSurprise(amountCents){if(Date.now()>=giftCutoff)return;$('giftSurpriseValue').textContent=amountCents===null?'':money(amountCents);$('giftSurpriseMessage').textContent=amountCents===null?'Warm Christmas wishes from Monilly to you and your family.':'A Christmas cash gift from Monilly has been revealed for you.';$('giftSurpriseDialog').querySelector('.gift-manual').hidden=amountCents===null;$('giftSurpriseDialog').showModal()}
@@ -1641,10 +1746,37 @@ $('addButton').addEventListener('click',()=>openMember());$('cancelMember').addE
 $('memberForm').addEventListener('submit',async(e)=>{e.preventDefault();if(!adminOnly())return;const name=$('memberName').value.trim(),dob=$('memberDob').value,group=$('memberGroup').value.trim();if(!name||!group||!validDob(dob)){flash('Enter a name, family group and a valid past birthdate.');return}const button=$('saveMember');button.disabled=true;const id=editingId;try{const file=$('memberPhoto').files[0];const photo=file?await encodeMemberPhoto(file):$('removeMemberPhoto').checked?null:undefined;const item={name,dob,group,updatedAt:serverTimestamp()};if(photo!==undefined)item.photo=photo;if(id)await setDoc(doc(db,'birthdays',id),item,{merge:true});else await addDoc(collection(db,'birthdays'),item);$('memberDialog').close();flash('Family member saved and synchronized.')}catch(err){flash('Save failed: '+err.message)}finally{button.disabled=false}});
 $('cardGrid').addEventListener('click',async e=>{const edit=e.target.closest('[data-edit]'),del=e.target.closest('[data-delete]');if((edit||del)&&!adminOnly())return;if(edit){openMember(edit.dataset.edit);return}if(del){const m=members.find(x=>x.id===del.dataset.delete);if(m&&confirm(`Permanently remove ${m.name} from the shared birthday calendar?`)){try{await deleteDoc(doc(db,'birthdays',m.id));flash('Family member removed.')}catch(err){flash('Delete failed: '+err.message)}}}});
 $('cardGrid').addEventListener('click',e=>{const button=e.target.closest('[data-gift-open]');if(!button||!christmasGiftActive())return;const member=members.find(m=>m.id===button.dataset.giftOpen);if(!member)return;const token=giftSessions()[member.id];if(token){giftStatus(member.id,token);return}giftUnlockMemberId=member.id;$('giftUnlockName').textContent=member.name;$('giftCode').value='';$('giftUnlockError').textContent='';$('giftUnlockDialog').showModal();$('giftCode').focus()});
+$('cardGrid').addEventListener('click',e=>{
+ const button=e.target.closest('[data-gift-claim]');
+ if(!button||!christmasGiftActive()||!giftSessions()[button.dataset.giftClaim])return;
+ clearGiftClaimForm();giftClaimMemberId=button.dataset.giftClaim;$('giftClaimDialog').showModal();$('giftClaimName').focus();
+});
+$('cancelGiftClaim').addEventListener('click',()=>$('giftClaimDialog').close());
+$('giftClaimDialog').addEventListener('close',clearGiftClaimForm);
+$('giftClaimForm').addEventListener('submit',async e=>{
+ e.preventDefault();
+ const memberId=giftClaimMemberId,token=giftSessions()[memberId];
+ if(!token||!christmasGiftActive())return;
+ const button=$('submitGiftClaim');button.disabled=true;$('giftClaimError').textContent='';
+ try{
+  const response=await fetch(GIFT_API_BASE+'/api/christmas-gift/claim',{method:'POST',cache:'no-store',
+   headers:giftHeaders(token,{'Content-Type':'application/json'}),
+   body:JSON.stringify({memberId,name:$('giftClaimName').value,mobile:$('giftClaimMobile').value})});
+  const data=await response.json().catch(()=>({}));
+  if(!response.ok||!data.claimState)throw Error(data.error||'Could not submit the request.');
+  if(giftClaimMemberId===memberId)$('giftClaimDialog').close();
+  if(christmasGiftActive()){flash(giftClaimText(data.claimState));await giftStatus(memberId,token)}
+ }catch(err){if(giftClaimMemberId===memberId)$('giftClaimError').textContent=err.message||'Try again when you are online.'}
+ finally{button.disabled=false}
+});
+$('giftAdminButton').addEventListener('click',()=>{if(isAdmin){$('giftAdminDialog').showModal();loadGiftClaims()}});
+$('refreshGiftAdmin').addEventListener('click',loadGiftClaims);
+$('closeGiftAdmin').addEventListener('click',clearGiftAdmin);
+$('giftAdminDialog').addEventListener('close',()=>{++giftClaimsEpoch;$('giftAdminList').replaceChildren();$('giftAdminStatus').textContent=''});
 $('cancelGiftUnlock').addEventListener('click',()=>$('giftUnlockDialog').close());
 $('closeGiftSurprise').addEventListener('click',()=>$('giftSurpriseDialog').close());
 $('giftCode').addEventListener('input',e=>{e.target.value=e.target.value.replace(/\D/g,'').slice(0,5)});
-$('giftUnlockForm').addEventListener('submit',async e=>{e.preventDefault();const memberId=giftUnlockMemberId,code=$('giftCode').value,button=$('openGiftButton');$('giftUnlockError').textContent='';if(!/^\d{5}$/.test(code)){ $('giftUnlockError').textContent='Enter the 5-digit private code.';return}button.disabled=true;try{const response=await fetch(GIFT_API_BASE+'/api/christmas-gift/unlock',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({memberId,code,deviceId:giftDeviceId()}),cache:'no-store'});const data=await response.json().catch(()=>({}));if(!response.ok||!data?.unlocked)throw Error('This Christmas gift could not be opened.');saveGiftSession(memberId,data.token);$('giftUnlockDialog').close();const amount=Number.isInteger(data.amountCents)?data.amountCents:null;revealGiftCard(memberId,amount);if(data.firstOpen)showGiftSurprise(amount);else flash('Christmas Gift unlocked on this browser.')}catch(err){$('giftUnlockError').textContent='This Christmas gift could not be opened. Check the name and code, then try again later.'}finally{button.disabled=false;$('giftCode').value=''}});
+$('giftUnlockForm').addEventListener('submit',async e=>{e.preventDefault();const memberId=giftUnlockMemberId,code=$('giftCode').value,button=$('openGiftButton');$('giftUnlockError').textContent='';if(!/^\d{5}$/.test(code)){ $('giftUnlockError').textContent='Enter the 5-digit private code.';return}button.disabled=true;try{const response=await fetch(GIFT_API_BASE+'/api/christmas-gift/unlock',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({memberId,code,deviceId:giftDeviceId()}),cache:'no-store'});const data=await response.json().catch(()=>({}));if(!response.ok||!data?.unlocked)throw Error('This Christmas gift could not be opened.');saveGiftSession(memberId,data.token);$('giftUnlockDialog').close();const amount=Number.isInteger(data.amountCents)?data.amountCents:null;revealGiftCard(memberId,amount);void giftStatus(memberId,data.token);if(data.firstOpen)showGiftSurprise(amount);else flash('Christmas Gift unlocked on this browser.')}catch(err){$('giftUnlockError').textContent='This Christmas gift could not be opened. Check the name and code, then try again later.'}finally{button.disabled=false;$('giftCode').value=''}});
 for(const id of ['search','groupFilter','rangeFilter'])$(id).addEventListener(id==='search'?'input':'change',render);
 // v1.1.31: one-tap clear button for phone and laptop searches.
 const updateSearchClear=()=>{$('clearSearch').hidden=!$('search').value};
@@ -1764,7 +1896,7 @@ $('accessList').addEventListener('click',async e=>{const btn=e.target.closest('[
  try{await deleteDoc(doc(db,'familyAccess',uid));flash('Optional family membership removed. Public viewing remains available.')}catch(error){flash('Revoke failed: '+error.message)}
 });
 function authorizeUser(user){
- const attempt=++authAttempt;resetSession();signedInUser=user;
+ const attempt=++authAttempt;clearGiftAdmin();resetSession();signedInUser=user;
  isAdmin=Boolean(user && user.uid===ADMIN_UID);
  if(isAdmin)wheelLoadAdminBudget();else wheelClearAdminBudget();
  $('accountText').textContent=user?.email||'';
