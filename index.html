@@ -772,7 +772,7 @@ button.tree-family-member:focus-visible{outline:3px solid #ffe4a0;outline-offset
     </div>
     <div class="wheel-bag-teaser">
       <img src="./bonus-gift.jpg" alt="Red gift bag for the Lucky Wheel bonus prize" loading="lazy">
-      <div><strong>🎁 Two Bonus Gifts</strong><span>One each on the 18th and 25th eligible online spins after the gifts are added, in addition to the regular wheel result.</span></div>
+      <div><strong>🎁 Two Bonus Gift Bags</strong><span>A bonus gift bag comes with your regular wheel result.</span></div>
     </div>
     <div class="wheel-layout">
       <section class="wheel-stage-card" aria-labelledby="wheelHeading">
@@ -813,6 +813,7 @@ button.tree-family-member:focus-visible{outline:3px solid #ffe4a0;outline-offset
           <div class="wheel-admin-head"><strong>🔒 Administrator-only Prize Budget</strong><button type="button" id="wheelAdminRefresh" class="btn tiny">↻ Refresh</button></div>
           <div class="wheel-pool"><div class="wheel-pool-item"><small>Total cash allocation</small><strong id="wheelPoolTotal">—</strong></div><div class="wheel-pool-item"><small>Remaining cash balance</small><strong id="wheelPoolRemaining">—</strong></div><div class="wheel-pool-item"><small>Cash prizes awarded</small><strong id="wheelPoolSpent">—</strong></div><div class="wheel-pool-item"><small>Cash-winning spins</small><strong id="wheelPoolWins">—</strong></div></div>
           <p id="wheelAdminStatus" class="wheel-admin-note">Sign in as administrator to load your private budget.</p><p id="wheelBagAdminStatus" class="wheel-admin-note">Special bag progress available to the administrator after deployment.</p>
+          <p id="wheelBonusAdminStatus" class="wheel-admin-note" hidden></p>
         </section>
         <div class="wheel-countdown" id="wheelCountdown">New spin tomorrow, Philippine time.</div>
         <div class="wheel-fineprint">Free family-only fun. One spin per device/browser each Philippine day; different devices can participate. Cash wins are rare and not guaranteed. The system generates six-digit winning codes for family screenshots. Cash is paid manually by your family administrator. Wheel sections are decorative and do not show exact cash-winning odds.</div>
@@ -2483,6 +2484,11 @@ let wheelBagAvailable=true,wheelBagLastChecked=0,wheelBagChecking=false;
 const wheelSessionDays={};
 const wheelPendingIds={};
 const wheelBagIcon=new Image();wheelBagIcon.src='./bag.webp';wheelBagIcon.onload=()=>{if(wheelSlots.length)wheelPaint()};
+const wheelBonusIcon=new Image();wheelBonusIcon.src='./bonus-gift.jpg';wheelBonusIcon.onload=()=>{if(wheelSlots.length)wheelPaint()};
+const WHEEL_BONUS_SLOTS=[
+ ['bonus-gift-a','🎁','Gift Bag A','Bonus gift bag'],
+ ['bonus-gift-b','🎁','Gift Bag B','Bonus gift bag']
+];
 
 const wheelMoney=cents=>'₱'+new Intl.NumberFormat('en-PH',{maximumFractionDigits:0}).format(cents/100);
 const wheelCryptRandom=max=>{const n=new Uint32Array(1);crypto.getRandomValues(n);return n[0]%max};
@@ -2494,8 +2500,9 @@ function wheelSlotsFor(){
   slots.push(['cash-'+amount,'💵',wheelMoney(amount),'Possible family cash prize',amount]);
   slots.push(WHEEL_FUN[i]);
  }
- // The special handbag is a temporary 11th wedge, removed globally once awarded.
- if(wheelBagAvailable)slots.splice(5,0,WHEEL_BAG);
+ slots.push(...WHEEL_BONUS_SLOTS);
+ // Keep the two gift bags in slots 11 and 12 even when the original handbag is available.
+ if(wheelBagAvailable)slots.push(WHEEL_BAG);
  return slots;
 }
 // Redraw if the public availability bit changes, preserving any saved result card.
@@ -2505,7 +2512,7 @@ function wheelSyncVisiblePrizes(){
  if(wheelSlots.map(s=>s[0]).join('|')===next.map(s=>s[0]).join('|'))return;
  wheelSlots=next;wheelPaint();
  const previous=wheelSavedEntry(dailyKeyPH());
- const idx=previous?wheelSlots.findIndex(s=>s[0]===previous.activityId):-1;
+ const idx=previous?wheelSlots.findIndex(s=>s[0]===(previous.bonusGift||previous.activityId)):-1;
  const degree=idx>=0?(360-idx*360/wheelSlots.length)%360:0;
  const disk=$('wheelDisk');disk.classList.remove('is-spinning');
  disk.style.transform=`rotate(${degree}deg)`;wheelCurrentAngle=degree;
@@ -2550,6 +2557,7 @@ function wheelPaint(){
   const t=a+step/2;ctx.save();ctx.translate(Math.cos(t)*215,Math.sin(t)*215);
   ctx.shadowColor='#1e2b4e';ctx.shadowBlur=5;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#142b47';
   if(item[0]==='bag'&&wheelBagIcon.complete&&wheelBagIcon.naturalWidth){ctx.shadowBlur=0;ctx.drawImage(wheelBagIcon,-25,-49,50,59)}
+  else if(item[0].startsWith('bonus-gift-')&&wheelBonusIcon.complete&&wheelBonusIcon.naturalWidth){ctx.shadowBlur=0;ctx.drawImage(wheelBonusIcon,-19,-49,38,48)}
   else{ctx.font='31px system-ui,Apple Color Emoji,Segoe UI Emoji';ctx.fillText(item[1],0,-19)}
   ctx.shadowBlur=0;ctx.font='900 17px system-ui';ctx.fillText(item[2],0,21,125);ctx.restore();
  });
@@ -2562,7 +2570,7 @@ function wheelRender(){
  if(changed){wheelDisplayKey=day;wheelSlots=wheelSlotsFor();wheelCurrentAngle=0;wheelSpinning=false;
   if(wheelEndTimer){clearTimeout(wheelEndTimer);wheelEndTimer=null}
   const disk=$('wheelDisk');disk.classList.remove('is-spinning');disk.style.transform='rotate(0deg)';wheelPaint()}
- const r=wheelSavedEntry(day),slot=r&&wheelSlots.find(x=>x[0]===r.activityId);
+ const r=wheelSavedEntry(day),slot=r&&wheelSlots.find(x=>x[0]===(r.bonusGift||r.activityId));
  $('wheelToday').textContent='📅 '+dailyDateString(day);
  $('wheelSpinsLabel').textContent=r?'Today’s spin saved':'One fun spin today';
  $('wheelSpin').disabled=Boolean(r)||wheelSpinning;
@@ -2575,7 +2583,7 @@ function wheelRender(){
  $('wheelCashCode').hidden=!r||!(r.cashCode||r.bagCode)||wheelSpinning;
  $('wheelBagPrize').hidden=!r||!r.bagCode||wheelSpinning;
  $('wheelBonusPrize').hidden=!r?.bonusGift||wheelSpinning;
- $('wheelBonusTitle').textContent=r?.bonusGift?`🎁 Bonus gift winner · Spin ${r.bonusGift}`:'';
+ $('wheelBonusTitle').textContent=r?.bonusGift?'🎁 You won a bonus gift bag!':'';
  if(r?.cashCode||r?.bagCode)$('wheelCodeNumber').textContent=r.bagCode||r.cashCode;
  $('wheelCodeHint').textContent=r?.bagCode?'Screenshot the handbag, your winning code, and this result. Send it to the PONO family GC to arrange collection.':'Screenshot your prize and code and share it once in the family group chat. Cash is handled manually by your family administrator.';
  let status='🎁 Your surprise awaits';
@@ -2602,7 +2610,7 @@ async function wheelRequestSpin(){
   const response=await fetch(WHEEL_API_BASE.replace(/\/$/,'')+'/api/spin',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({requestId:wheelPendingRequestId(dailyKeyPH()),supportsBag:true,supportsBonusGift:true}),cache:'no-store',signal:controller.signal});
   if(!response.ok)throw new Error('Prize service temporarily unavailable');
   const r=await response.json();
-  const bonusGift=[18,25].includes(r.bonusGift?.number)?r.bonusGift.number:null;
+  const bonusGift=WHEEL_BONUS_SLOTS.some(s=>s[0]===r.bonusGift?.slot)?r.bonusGift.slot:null;
   if(r.kind==='cash'&&Number.isInteger(r.amountCents)&&WHEEL_CASH.includes(r.amountCents)&&/^\d{6}$/.test(String(r.code)))return {bonusGift,activityId:'cash-'+r.amountCents,emoji:'💵',title:wheelMoney(r.amountCents)+' Cash Winner!',description:'Congratulations! Screenshot your prize and six-digit code and share it in the family group chat.',cashCode:String(r.code),amountCents:r.amountCents,playedAt:new Date().toISOString()};
   if(r.kind==='bag'&&r.activityId==='bag'&&/^\d{6}$/.test(String(r.code)))return {bonusGift,activityId:'bag',emoji:'👜',title:'Special PONO Handbag!',description:'Congratulations! Your spin is the 25th combined family spin since November 14, 2026. Screenshot this bag and your code for the family group chat.',bagCode:String(r.code),playedAt:new Date().toISOString()};
   if(r.kind==='fun'){const activity=WHEEL_FUN.find(x=>x[0]===r.activityId)||WHEEL_FUN[0];return {bonusGift,activityId:activity[0],emoji:activity[1],title:activity[2],description:activity[3],playedAt:new Date().toISOString()}}
@@ -2612,7 +2620,7 @@ async function wheelRequestSpin(){
 function wheelChooseFun(){const item=WHEEL_FUN[wheelCryptRandom(WHEEL_FUN.length)];return {activityId:item[0],emoji:item[1],title:item[2],description:item[3],playedAt:new Date().toISOString()}}
 function wheelFinishSpin(record){
  const day=dailyKeyPH();wheelSaveEntry(day,record);
- wheelSpinning=true;const index=wheelSlots.findIndex(s=>s[0]===record.activityId);const chosenIndex=Math.max(0,index);const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+ wheelSpinning=true;const index=wheelSlots.findIndex(s=>s[0]===(record.bonusGift||record.activityId));const chosenIndex=Math.max(0,index);const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
  const wedgeDeg=360/wheelSlots.length;const spinDegrees=6*360+(360-(chosenIndex*wedgeDeg))%360;const disk=$('wheelDisk');
  disk.classList.remove('is-spinning');disk.style.transform='rotate(0deg)';void disk.offsetWidth;
  $('wheelSpin').disabled=true;$('wheelHub').disabled=true;$('wheelSpin').textContent='🎡 Spinning…';$('wheelResult').hidden=true;$('wheelShare').hidden=true;$('wheelCashCode').hidden=true;$('wheelBagPrize').hidden=true;
@@ -2641,6 +2649,8 @@ function wheelClearAdminBudget(){
  for(const id of ['wheelPoolTotal','wheelPoolRemaining','wheelPoolSpent','wheelPoolWins'])$(id).textContent='—';
  $('wheelAdminStatus').textContent='Sign in as administrator to load your private budget.';
  $('wheelBagAdminStatus').textContent='Bag prize progress is private to the administrator.';
+ $('wheelBonusAdminStatus').hidden=true;
+ $('wheelBonusAdminStatus').textContent='';
 }
 async function wheelLoadAdminBudget(){
  if(!isAdmin||!signedInUser||!wheelApiConfigured()||wheelAdminLoading){if(!isAdmin)wheelClearAdminBudget();return}
@@ -2659,6 +2669,11 @@ async function wheelLoadAdminBudget(){
   const today=p.days?.find(d=>d.day===dailyKeyPH());
   $('wheelAdminStatus').textContent=today?`Private daily allocation: ${wheelMoney(today.capCents)} · Today awarded: ${wheelMoney(today.spentCents)}. Only you can retrieve these amounts.`:'Budget available only to the authenticated administrator.';
   $('wheelBagAdminStatus').textContent=p.bag?.awarded?`👜 Special bag awarded on spin #25 · Date: ${p.bag.winnerDay} · Winning code: ${p.bag.winnerCode}`:`👜 Special bag: ${Number(p.bag?.eligibleSpins||0)} of 25 family spins recorded since November 14. One winner only.`;
+  if(p.bonusGifts){
+   const {eligibleSpins,milestones}=p.bonusGifts;
+   $('wheelBonusAdminStatus').textContent=`🎁 Bonus gift bags · ${eligibleSpins} eligible spins recorded · ${milestones.map(n=>`Spin ${n}: ${eligibleSpins>=n?'awarded':'pending'}`).join(' · ')}`;
+   $('wheelBonusAdminStatus').hidden=false;
+  }
  }catch(err){console.warn('Admin-only prize budget request failed',err);$('wheelAdminStatus').textContent='Private budget unavailable. Check the Worker setup and administrator login.'}
  finally{wheelAdminLoading=false}
 }
