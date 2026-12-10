@@ -770,6 +770,10 @@ button.tree-family-member:focus-visible{outline:3px solid #ffe4a0;outline-offset
          <div><strong>👜 Special Bag Prize</strong><span>Starts November 14 · One winner · Shared across the entire family</span></div>
        </div>
     </div>
+    <div class="wheel-bag-teaser">
+      <img src="./bonus-gift.jpg" alt="Red gift bag for the Lucky Wheel bonus prize" loading="lazy">
+      <div><strong>🎁 Two Bonus Gifts</strong><span>One each on the 18th and 25th eligible online spins after the gifts are added, in addition to the regular wheel result.</span></div>
+    </div>
     <div class="wheel-layout">
       <section class="wheel-stage-card" aria-labelledby="wheelHeading">
         <div class="wheel-stage-head"><span class="wheel-section-heading" id="wheelHeading">Today's Lucky Wheel</span><span class="wheel-microcopy" id="wheelSpinsLabel">One spin today</span></div>
@@ -792,6 +796,11 @@ button.tree-family-member:focus-visible{outline:3px solid #ffe4a0;outline-offset
           <div class="wheel-result-label" id="wheelResultLabel">Today's Lucky Wheel result</div>
           <div class="wheel-result-title" id="wheelResultTitle"></div>
           <p class="wheel-result-desc" id="wheelResultDesc"></p>
+          <div class="wheel-bag-prize" id="wheelBonusPrize" hidden>
+            <img src="./bonus-gift.jpg" alt="Red bonus gift bag" loading="lazy">
+            <strong id="wheelBonusTitle"></strong>
+            <span>Screenshot this result and share it with the family administrator to claim your gift.</span>
+          </div>
           <div class="wheel-bag-prize" id="wheelBagPrize" hidden>
              <img src="./bag.webp" alt="Congratulations: the orange-red handbag prize" loading="lazy">
              <strong>THE ONE-TIME PONO HANDBAG WINNER!</strong>
@@ -2565,6 +2574,8 @@ function wheelRender(){
  $('wheelIntro').hidden=Boolean(r);$('wheelResult').hidden=!r||wheelSpinning;$('wheelShare').hidden=!r||wheelSpinning;
  $('wheelCashCode').hidden=!r||!(r.cashCode||r.bagCode)||wheelSpinning;
  $('wheelBagPrize').hidden=!r||!r.bagCode||wheelSpinning;
+ $('wheelBonusPrize').hidden=!r?.bonusGift||wheelSpinning;
+ $('wheelBonusTitle').textContent=r?.bonusGift?`🎁 Bonus gift winner · Spin ${r.bonusGift}`:'';
  if(r?.cashCode||r?.bagCode)$('wheelCodeNumber').textContent=r.bagCode||r.cashCode;
  $('wheelCodeHint').textContent=r?.bagCode?'Screenshot the handbag, your winning code, and this result. Send it to the PONO family GC to arrange collection.':'Screenshot your prize and code and share it once in the family group chat. Cash is handled manually by your family administrator.';
  let status='🎁 Your surprise awaits';
@@ -2588,12 +2599,13 @@ async function wheelRequestSpin(){
  if(!wheelApiConfigured()||!navigator.onLine)return null;
  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),12000);
  try{
-  const response=await fetch(WHEEL_API_BASE.replace(/\/$/,'')+'/api/spin',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({requestId:wheelPendingRequestId(dailyKeyPH()),supportsBag:true}),cache:'no-store',signal:controller.signal});
+  const response=await fetch(WHEEL_API_BASE.replace(/\/$/,'')+'/api/spin',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({requestId:wheelPendingRequestId(dailyKeyPH()),supportsBag:true,supportsBonusGift:true}),cache:'no-store',signal:controller.signal});
   if(!response.ok)throw new Error('Prize service temporarily unavailable');
   const r=await response.json();
-  if(r.kind==='cash'&&Number.isInteger(r.amountCents)&&WHEEL_CASH.includes(r.amountCents)&&/^\d{6}$/.test(String(r.code)))return {activityId:'cash-'+r.amountCents,emoji:'💵',title:wheelMoney(r.amountCents)+' Cash Winner!',description:'Congratulations! Screenshot your prize and six-digit code and share it in the family group chat.',cashCode:String(r.code),amountCents:r.amountCents,playedAt:new Date().toISOString()};
-  if(r.kind==='bag'&&r.activityId==='bag'&&/^\d{6}$/.test(String(r.code)))return {activityId:'bag',emoji:'👜',title:'Special PONO Handbag!',description:'Congratulations! Your spin is the 25th combined family spin since November 14, 2026. Screenshot this bag and your code for the family group chat.',bagCode:String(r.code),playedAt:new Date().toISOString()};
-  if(r.kind==='fun'){const activity=WHEEL_FUN.find(x=>x[0]===r.activityId)||WHEEL_FUN[0];return {activityId:activity[0],emoji:activity[1],title:activity[2],description:activity[3],playedAt:new Date().toISOString()}}
+  const bonusGift=[18,25].includes(r.bonusGift?.number)?r.bonusGift.number:null;
+  if(r.kind==='cash'&&Number.isInteger(r.amountCents)&&WHEEL_CASH.includes(r.amountCents)&&/^\d{6}$/.test(String(r.code)))return {bonusGift,activityId:'cash-'+r.amountCents,emoji:'💵',title:wheelMoney(r.amountCents)+' Cash Winner!',description:'Congratulations! Screenshot your prize and six-digit code and share it in the family group chat.',cashCode:String(r.code),amountCents:r.amountCents,playedAt:new Date().toISOString()};
+  if(r.kind==='bag'&&r.activityId==='bag'&&/^\d{6}$/.test(String(r.code)))return {bonusGift,activityId:'bag',emoji:'👜',title:'Special PONO Handbag!',description:'Congratulations! Your spin is the 25th combined family spin since November 14, 2026. Screenshot this bag and your code for the family group chat.',bagCode:String(r.code),playedAt:new Date().toISOString()};
+  if(r.kind==='fun'){const activity=WHEEL_FUN.find(x=>x[0]===r.activityId)||WHEEL_FUN[0];return {bonusGift,activityId:activity[0],emoji:activity[1],title:activity[2],description:activity[3],playedAt:new Date().toISOString()}}
   throw new Error('Invalid prize service response');
  }finally{clearTimeout(timer)}
 }

@@ -8,7 +8,7 @@ import {join} from 'node:path';
 
 const publicFiles = [
   'index.html', 'sw.js', 'manifest.webmanifest',
-  'pono-family-icon.png', 'bag.webp', 'auto-update.js'
+  'pono-family-icon.png', 'bag.webp', 'bonus-gift.jpg', 'auto-update.js'
 ];
 const hash = createHash('sha256');
 for (const name of publicFiles) {

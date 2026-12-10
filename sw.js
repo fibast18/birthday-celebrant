@@ -4,7 +4,7 @@
 const VERSION='v1.1.33-__PONO_BUILD__';
 const CACHE_NAME='pono-birthday-shell-'+VERSION;
 const APP_URL=new URL('./index.html',self.registration.scope).href;
-const SHELL=['./index.html','./manifest.webmanifest','./pono-family-icon.png','./bag.webp','./auto-update.js'];
+const SHELL=['./index.html','./manifest.webmanifest','./pono-family-icon.png','./bag.webp','./bonus-gift.jpg','./auto-update.js'];
 const MODULES=[
   'https://www.gstatic.com/firebasejs/13.1.0/firebase-app.js',
   'https://www.gstatic.com/firebasejs/13.1.0/firebase-auth.js',
@@ -69,7 +69,7 @@ self.addEventListener('fetch',event=>{
  const isDocument=req.mode==='navigate';
  const isModule=permittedModuleURL(req.url);
  const isUpdateScript=local&&url.pathname.endsWith('/auto-update.js');
- const isStatic=local&&(url.pathname.endsWith('/index.html')||url.pathname.endsWith('/manifest.webmanifest')||url.pathname.endsWith('/pono-family-icon.png')||url.pathname.endsWith('/bag.webp')||isUpdateScript);
+ const isStatic=local&&(url.pathname.endsWith('/index.html')||url.pathname.endsWith('/manifest.webmanifest')||url.pathname.endsWith('/pono-family-icon.png')||url.pathname.endsWith('/bag.webp')||url.pathname.endsWith('/bonus-gift.jpg')||isUpdateScript);
  if(!isDocument&&!isModule&&!isStatic)return; // NEVER cache Firebase APIs or auth network responses.
  if(!local&&!isModule)return;
  event.respondWith((async()=>{
