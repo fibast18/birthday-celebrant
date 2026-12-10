@@ -770,9 +770,9 @@ button.tree-family-member:focus-visible{outline:3px solid #ffe4a0;outline-offset
          <div><strong>👜 Special Bag Prize</strong><span>Starts November 14 · One winner · Shared across the entire family</span></div>
        </div>
     </div>
-    <div class="wheel-bag-teaser">
+    <div class="wheel-bag-teaser" id="wheelBonusTeaser">
       <img src="./bonus-gift.jpg" alt="Red gift bag for the Lucky Wheel bonus prize" loading="lazy">
-      <div><strong>🎁 Two Bonus Gift Bags</strong><span>A bonus gift bag comes with your regular wheel result.</span></div>
+      <div><strong id="wheelBonusTeaserTitle">🎁 Bonus Gift Bags</strong><span>A bonus gift bag comes with your regular wheel result.</span></div>
     </div>
     <div class="wheel-layout">
       <section class="wheel-stage-card" aria-labelledby="wheelHeading">
@@ -2480,6 +2480,7 @@ let wheelSlots=[],wheelDisplayKey='',wheelSpinning=false,wheelEndTimer=null,whee
 let wheelAdminLoading=false;
 // Public availability contains only a yes/no bit. The cash budget and spin count stay private.
 let wheelBagAvailable=true,wheelBagLastChecked=0,wheelBagChecking=false;
+const wheelAwardedBonusSlots=new Set();
 
 const wheelSessionDays={};
 const wheelPendingIds={};
@@ -2492,7 +2493,7 @@ const WHEEL_BONUS_SLOTS=[
 
 const wheelMoney=cents=>'₱'+new Intl.NumberFormat('en-PH',{maximumFractionDigits:0}).format(cents/100);
 const wheelCryptRandom=max=>{const n=new Uint32Array(1);crypto.getRandomValues(n);return n[0]%max};
-function wheelSlotsFor(){
+function wheelSlotsFor(winningSlot){
  // Interleave one cash value with one noncash surprise instead of grouping prizes.
  const slots=[];
  for(let i=0;i<WHEEL_CASH.length;i++){
@@ -2500,8 +2501,11 @@ function wheelSlotsFor(){
   slots.push(['cash-'+amount,'💵',wheelMoney(amount),'Possible family cash prize',amount]);
   slots.push(WHEEL_FUN[i]);
  }
- slots.push(...WHEEL_BONUS_SLOTS);
- // Keep the two gift bags in slots 11 and 12 even when the original handbag is available.
+ // Insert from right to left so the bags stay separated by regular prizes.
+ for(const [index,offset] of [[1,8],[0,2]]){
+  const slot=WHEEL_BONUS_SLOTS[index];
+  if(slot[0]===winningSlot||!wheelAwardedBonusSlots.has(slot[0]))slots.splice(offset,0,slot);
+ }
  if(wheelBagAvailable)slots.push(WHEEL_BAG);
  return slots;
 }
@@ -2526,8 +2530,14 @@ async function wheelRefreshBagAvailability(force=false){
   if(!response.ok)throw new Error('Prize availability unavailable');
   const state=await response.json();
   if(typeof state.bagAvailable!=='boolean')throw new Error('Invalid availability response');
-  const changed=wheelBagAvailable!==state.bagAvailable;
+  let changed=wheelBagAvailable!==state.bagAvailable;
   wheelBagAvailable=state.bagAvailable;
+  for(const [slot] of WHEEL_BONUS_SLOTS){
+   if(state.bonusAvailability?.[slot]===false&&!wheelAwardedBonusSlots.has(slot)){
+    wheelAwardedBonusSlots.add(slot);
+    changed=true;
+   }
+  }
   if(changed&&!wheelSpinning){wheelSyncVisiblePrizes();wheelRender()}
  }catch(e){console.warn('Lucky Wheel prize availability could not refresh; retaining the last known state.',e)}
  finally{wheelBagChecking=false}
@@ -2570,6 +2580,9 @@ function wheelRender(){
  if(changed){wheelDisplayKey=day;wheelSlots=wheelSlotsFor();wheelCurrentAngle=0;wheelSpinning=false;
   if(wheelEndTimer){clearTimeout(wheelEndTimer);wheelEndTimer=null}
   const disk=$('wheelDisk');disk.classList.remove('is-spinning');disk.style.transform='rotate(0deg)';wheelPaint()}
+ const remainingGifts=WHEEL_BONUS_SLOTS.length-wheelAwardedBonusSlots.size;
+ $('wheelBonusTeaser').hidden=remainingGifts===0;
+ $('wheelBonusTeaserTitle').textContent=remainingGifts===1?'🎁 One Bonus Gift Bag Left':'🎁 Two Bonus Gift Bags';
  const r=wheelSavedEntry(day),slot=r&&wheelSlots.find(x=>x[0]===(r.bonusGift||r.activityId));
  $('wheelToday').textContent='📅 '+dailyDateString(day);
  $('wheelSpinsLabel').textContent=r?'Today’s spin saved':'One fun spin today';
@@ -2620,13 +2633,17 @@ async function wheelRequestSpin(){
 function wheelChooseFun(){const item=WHEEL_FUN[wheelCryptRandom(WHEEL_FUN.length)];return {activityId:item[0],emoji:item[1],title:item[2],description:item[3],playedAt:new Date().toISOString()}}
 function wheelFinishSpin(record){
  const day=dailyKeyPH();wheelSaveEntry(day,record);
+ if(record.bonusGift&&!wheelSlots.some(slot=>slot[0]===record.bonusGift)){
+  wheelSlots=wheelSlotsFor(record.bonusGift);
+  wheelPaint();
+ }
  wheelSpinning=true;const index=wheelSlots.findIndex(s=>s[0]===(record.bonusGift||record.activityId));const chosenIndex=Math.max(0,index);const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
  const wedgeDeg=360/wheelSlots.length;const spinDegrees=6*360+(360-(chosenIndex*wedgeDeg))%360;const disk=$('wheelDisk');
  disk.classList.remove('is-spinning');disk.style.transform='rotate(0deg)';void disk.offsetWidth;
  $('wheelSpin').disabled=true;$('wheelHub').disabled=true;$('wheelSpin').textContent='🎡 Spinning…';$('wheelResult').hidden=true;$('wheelShare').hidden=true;$('wheelCashCode').hidden=true;$('wheelBagPrize').hidden=true;
  if(!reduced){disk.classList.add('is-spinning');disk.style.transform=`rotate(${spinDegrees}deg)`}else disk.style.transform=`rotate(${(360-chosenIndex*wedgeDeg)%360}deg)`;
  wheelCurrentAngle=spinDegrees;
- wheelEndTimer=setTimeout(()=>{wheelSpinning=false;disk.classList.remove('is-spinning');const a=(360-chosenIndex*wedgeDeg)%360;disk.style.transform=`rotate(${a}deg)`;wheelCurrentAngle=a;if(record.bagCode)wheelBagAvailable=false;wheelSyncVisiblePrizes();wheelRender();wheelConfetti();void wheelRefreshBagAvailability(true)},reduced?25:6100);
+ wheelEndTimer=setTimeout(()=>{wheelSpinning=false;disk.classList.remove('is-spinning');const a=(360-chosenIndex*wedgeDeg)%360;disk.style.transform=`rotate(${a}deg)`;wheelCurrentAngle=a;if(record.bonusGift)wheelAwardedBonusSlots.add(record.bonusGift);if(record.bagCode)wheelBagAvailable=false;wheelSyncVisiblePrizes();wheelRender();wheelConfetti();void wheelRefreshBagAvailability(true)},reduced?25:6100);
 }
 async function wheelSpinToday(){
  if(wheelSpinning)return;const day=dailyKeyPH();if(wheelSavedEntry(day)){wheelRender();return}
