@@ -908,7 +908,20 @@ button.tree-family-member:focus-visible{outline:3px solid #ffe4a0;outline-offset
  </form>
 </dialog>
 <dialog id="giftAdminDialog" class="gift-dialog" aria-labelledby="giftAdminTitle">
- <h2 id="giftAdminTitle">Christmas Gift payouts</h2><p id="giftAdminStatus" role="status"></p><div id="giftAdminList"></div>
+ <h2 id="giftAdminTitle">Christmas Gifts</h2>
+<details id="giftGreetingSetup" hidden>
+ <summary>Add a greeting-only gift</summary>
+ <form id="giftGreetingForm" autocomplete="off">
+  <p>This adds a “Merry Christmas” greeting with no cash. Existing gifts cannot be replaced here.</p>
+  <label for="giftGreetingMember">Family member</label>
+  <select id="giftGreetingMember" required><option value="">Choose a family member</option></select>
+  <label for="giftGreetingCode">Five-digit code</label>
+  <input id="giftGreetingCode" type="password" inputmode="numeric" maxlength="5" pattern="[0-9]{5}" autocomplete="off" required>
+  <button type="submit" class="btn" id="giftGreetingSave">Add greeting</button>
+  <p id="giftGreetingStatus" role="status" aria-live="polite"></p>
+ </form>
+</details>
+<h3>GCash payouts</h3><p id="giftAdminStatus" role="status"></p><div id="giftAdminList"></div>
  <div class="dialog-actions"><button type="button" class="btn" id="refreshGiftAdmin">Refresh</button><button type="button" class="btn primary" id="closeGiftAdmin">Close</button></div>
 </dialog>
 <dialog id="treePersonDialog" class="tree-dialog" aria-labelledby="treePersonTitle">
@@ -1543,10 +1556,10 @@ function clearGiftAdmin(){
  ++giftClaimsEpoch;
  $('giftAdminDialog').close();$('giftAdminList').replaceChildren();$('giftAdminStatus').textContent='';
 }
-async function giftAdminFetch(user,body){
+async function giftAdminFetch(user,body,action='claims'){
  const token=await user.getIdToken();
  if(!isAdmin||user!==signedInUser)throw Error('Administrator sign-in required.');
- const response=await fetch(GIFT_API_BASE+'/api/christmas-gift/admin/claims',{cache:'no-store',method:body?'POST':'GET',
+ const response=await fetch(GIFT_API_BASE+'/api/christmas-gift/admin/'+action,{cache:'no-store',method:body?'POST':'GET',
   headers:{Authorization:'Bearer '+token,...(body?{'Content-Type':'application/json'}:{})},...(body?{body:JSON.stringify(body)}:{})});
  const data=await response.json().catch(()=>({}));
  if(!response.ok)throw Error(data.error||'Private payout list unavailable.');
@@ -1779,10 +1792,36 @@ $('giftClaimForm').addEventListener('submit',async e=>{
  }catch(err){if(giftClaimMemberId===memberId)$('giftClaimError').textContent=err.message||'Try again when you are online.'}
  finally{button.disabled=false}
 });
-$('giftAdminButton').addEventListener('click',()=>{if(isAdmin){$('giftAdminDialog').showModal();loadGiftClaims()}});
+function resetGiftGreeting(){
+ $('giftGreetingForm').reset();
+ $('giftGreetingStatus').textContent='';
+ $('giftGreetingSetup').open=false;
+}
+function prepareGiftGreeting(){
+ resetGiftGreeting();
+ const menu=$('giftGreetingMember');
+ menu.replaceChildren(new Option('Choose a family member',''));
+ const ordered=members.filter(m=>m.id&&m.name).slice().sort((a,b)=>a.name.localeCompare(b.name));
+ for(const m of ordered)menu.add(new Option(m.name,m.id));
+ $('giftGreetingSetup').hidden=!christmasGiftActive()||!ordered.length;
+}
+$('giftGreetingForm').addEventListener('submit',async e=>{
+ e.preventDefault();
+ const user=signedInUser,button=$('giftGreetingSave'),status=$('giftGreetingStatus'),memberId=$('giftGreetingMember').value;
+ const member=members.find(m=>m.id===memberId),code=$('giftGreetingCode').value;
+ if(!isAdmin||!user||!member||!/^\d{5}$/.test(code)||!christmasGiftActive()||button.disabled)return;
+ button.disabled=true;status.textContent='Saving greeting…';$('giftGreetingCode').value='';
+ try{
+  const result=await giftAdminFetch(user,{memberId,code},'greeting');
+  if(result?.created!==true||result?.greetingOnly!==true)throw Error('The greeting could not be confirmed.');
+  if(isAdmin&&signedInUser===user&&$('giftAdminDialog').open)status.textContent='Greeting added for '+member.name+'. No cash was added.';
+ }catch(err){if(isAdmin&&signedInUser===user&&$('giftAdminDialog').open)status.textContent=err.message}
+ finally{button.disabled=false}
+});
+$('giftAdminButton').addEventListener('click',()=>{if(isAdmin){prepareGiftGreeting();$('giftAdminDialog').showModal();loadGiftClaims()}});
 $('refreshGiftAdmin').addEventListener('click',loadGiftClaims);
 $('closeGiftAdmin').addEventListener('click',clearGiftAdmin);
-$('giftAdminDialog').addEventListener('close',()=>{++giftClaimsEpoch;$('giftAdminList').replaceChildren();$('giftAdminStatus').textContent=''});
+$('giftAdminDialog').addEventListener('close',()=>{resetGiftGreeting();++giftClaimsEpoch;$('giftAdminList').replaceChildren();$('giftAdminStatus').textContent=''});
 $('cancelGiftUnlock').addEventListener('click',()=>$('giftUnlockDialog').close());
 $('closeGiftSurprise').addEventListener('click',()=>$('giftSurpriseDialog').close());
 $('giftCode').addEventListener('input',e=>{e.target.value=e.target.value.replace(/\D/g,'').slice(0,5)});
